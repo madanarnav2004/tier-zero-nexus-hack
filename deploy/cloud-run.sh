@@ -17,8 +17,22 @@ cp hosted.py server.py ledger.py routing.py scanner.py js_scanner.py public_repo
 cp web/app.js web/index.html web/style.css web/zero.js "$stage/web/"
 cp web/fonts/DM.woff2 web/fonts/Instrument.woff2 web/fonts/Plex.woff2 "$stage/web/fonts/"
 cp web/fonts/dm-sans.txt web/fonts/instrument-serif.txt web/fonts/ibm-plex-mono.txt "$stage/web/fonts/"
-gcloud run deploy tier-zero-nexus --project="$TIER_ZERO_PROJECT" --region="$TIER_ZERO_REGION" \
-  --source="$stage" --no-allow-unauthenticated --invoker-iam-check \
+case "${1:-private}" in
+  private)
+    service=tier-zero-nexus
+    set -- --no-allow-unauthenticated --invoker-iam-check --memory=512Mi ;;
+  public)
+    case "$TIER_ZERO_SERVICE_ACCOUNT" in
+      tier-zero-public@"$TIER_ZERO_PROJECT".iam.gserviceaccount.com) ;;
+      *) echo "Use the dedicated tier-zero-public identity" >&2; exit 1 ;;
+    esac
+    service=tier-zero-public
+    cp public_host.py "$stage/"
+    set -- --no-invoker-iam-check --memory=1Gi --command=python3 --args=-IB,public_host.py ;;
+  *) echo "Select private or public" >&2; exit 1 ;;
+esac
+gcloud run deploy "$service" --project="$TIER_ZERO_PROJECT" --region="$TIER_ZERO_REGION" \
+  --source="$stage" "$@" \
   --service-account="$TIER_ZERO_SERVICE_ACCOUNT" \
   --set-env-vars="TIER_ZERO_BUCKET=$TIER_ZERO_BUCKET" \
-  --min=0 --max=1 --max-instances=1 --cpu=1 --memory=512Mi --concurrency=8 --timeout=120 --quiet
+  --min=0 --max=1 --max-instances=1 --cpu=1 --concurrency=8 --timeout=120 --quiet

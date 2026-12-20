@@ -4,8 +4,8 @@ const $ = selector => document.querySelector(selector)
 const el = name => document.createElement(name)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const base = 'http://127.0.0.1:8765/v1'
-const prompt = 'Change only the OpenAI client’s base_url to "'+base+'". Keep all other client options, credentials, models, and request bodies unchanged. To revert, restore the previous base_url or remove the new argument if it was absent.'
+const baseURL = s => s.hosted ? location.origin+s.proxy_path : 'http://127.0.0.1:8765/v1'
+const prompt = base => 'Change only the OpenAI client’s base_url to "'+base+'". Keep all other client options, credentials, models, and request bodies unchanged. Never print or paste credentials. To revert, restore the previous base_url or remove the new argument if it was absent.'
 const github = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 0a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58l-.02-2.23c-3.34.74-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49.99.11-.77.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.56 11.56 0 0 1 6.02 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22l-.01 3.29c0 .32.22.69.83.58A12 12 0 0 0 12 0"/></svg>'
 const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h17M13 5l7 7-7 7"/></svg>'
 const copy = '<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg>'
@@ -17,10 +17,12 @@ function precise(pico){
   return '$'+digits.slice(0,-12)+'.'+digits.slice(-12).replace(/0{1,10}$/,'')
 }
 const panel = $('#panel')
+const motion=$('.motion'), intro=$('#intro'), framing=$('#framing')
 let current, busy=false, polling=false, version=0, offline=false, pitch='shown', pitchTimer
 
-function link(){
+function link(s){
   return '<form class="scan">'+github+'<input aria-label="Public GitHub repository" required autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="github.com/owner/repo">'+primary('scan','Scan')+'</form>'
+    +(s?.hosted?'<a href="#" class="example" id="example">Use Needle Studio</a>':'')
 }
 
 function found(r) {
@@ -39,9 +41,14 @@ function found(r) {
     '<div class="call">'+esc(call).replaceAll('.', '<wbr>.')+'<small>'+esc(c.function)+'()</small></div></div>'+primary('connect','Connect')
 }
 
-function connect(){
-  return '<div class="diff"><div>− your base_url<em>+ '+base+'</em></div><a href="#" data-copy="url">'+copy+'Copy</a></div>'+
-    '<a class="prompt" href="#" data-copy="prompt">'+copy+'Copy prompt for your coding agent</a>'+
+function setup(s){
+  return '<div class="diff"><div>− your base_url<em>+ '+esc(baseURL(s))+'</em></div><a href="#" data-copy="url">'+copy+'Copy</a></div>'+
+    '<a class="prompt" href="#" data-copy="prompt">'+copy+'Copy prompt for your coding agent</a>'
+}
+
+function connect(s){
+  return (s.hosted?'<div class="instruction">Change <code>base_url</code> in your app, then send a request.</div>':'')+
+    setup(s)+
     '<div class="wait" role="status">Waiting for your first request…</div>'
 }
 
@@ -101,6 +108,7 @@ function details(s,screen){
     content+=r.problems.map(message=>'<div>'+esc(message)+'</div>').join('')
     if(r.findings.length) content+=r.findings.map(([file,line,reason])=>'<div>'+esc(file)+':'+line+' · '+esc(reason)+'</div>').join('')
     if(s.connected){
+      if(s.hosted && screen!=='connect') content+=setup(s)
       content+='<strong>'+esc(s.gateLabel)+'</strong><div>On · 1 in 20 matched requests goes to the model</div>'
       if(screen==='race'){
         const {n,before,after}=s.race
@@ -113,7 +121,9 @@ function details(s,screen){
         content+='<div>Saved · code answers × mean cost of '+measured+' matched model calls</div>'
       }
       if(s.holds.length) content+='<div>Compare again · '+s.holds.map(h=>esc(h.status)).join(', ')+'</div>'
-      if(r.name==='madanarnav2004/needle-studio') content+='<a href="http://127.0.0.1:8766/" target="_blank" rel="noreferrer">Open Needle Studio ↗</a>'
+      if(r.name==='madanarnav2004/needle-studio') content+=s.hosted?
+        '<a href="'+esc(r.url)+'#readme" target="_blank" rel="noreferrer">Run Needle Studio ↗</a>':
+        '<a href="http://127.0.0.1:8766/" target="_blank" rel="noreferrer">Open Needle Studio ↗</a>'
       if(last) content+='<div class="logs">'+s.events.slice().reverse().map(e=>
         '<span>#'+e.id+' · '+esc(e.status || 'not eligible')+' · '+esc(e.model || e.route)+' · '+e.http_status+' · '+e.latency_ms.toFixed(1)+' ms'+
         (e.comparison?' · '+esc(e.comparison):'')+(e.cost_pico!=null?' · '+precise(e.cost_pico):'')+
@@ -122,14 +132,17 @@ function details(s,screen){
     if(r.candidate) content+='<pre>'+esc(r.candidate.source)+'</pre>'
   }
   const label=screen==='link'?'Scan details':screen==='found'?'Source':'Details'
-  const cap=s.remaining===0 ? '<div class="tagline">Call cap reached · Restart the proxy</div>':''
+  if(s.hosted) content+='<div>This browser controls the workspace. Keep its base_url private.</div><div>Use non-sensitive data. Fireworks calls may incur charges. Answers are kept for 30 days.</div>'
+  const cap=s.remaining===0 ? (s.hosted ? s.connected?
+    '<div class="cap">Call cap reached · <a href="#" id="restart">Restart proxy</a></div>':'' :
+    '<div class="tagline">Call cap reached · Restart the proxy</div>'):''
   return cap+'<details><summary>'+label+'</summary><div class="meta">'+content+
     '<div>Provider attempts left · '+s.remaining+'</div><div>SQLite · 30 days</div>'+
     '<a href="https://fireworks.ai/pricing" target="_blank" rel="noreferrer">Fireworks list price ↗</a></div></details>'
 }
 
 function screenFor(s){
-  if(!s.report) return 'link'
+  if(!s.report) return location.hash==='#scan'?'link':'landing'
   if(!s.connected) return 'found'
   if(s.mode==='on') return 'live'
   if(s.mode==='off') return 'off'
@@ -165,18 +178,27 @@ function drawFlow(s,screen,fresh){
     '<text text-anchor="end" x="737" y="'+(mid+36)+'" class="'+(bad?'red':end==='same'?'same':'ename')+'">'+esc(end)+'</text></svg>'
 }
 
-function show(s){
+function show(s,force=false){
   const old=current
   current=s
-  const screen=screenFor(s), changed=!old || screenFor(old)!==screen || old.id!==s.id
+  const screen=screenFor(s), changed=force || !old || screenFor(old)!==screen || old.id!==s.id
   const fresh=old && old.id===s.id ? s.events.filter(e=>e.id>(old.events.at(-1)?.id||0)) : []
   const connected=s.live.model>0
   $('.indicator').textContent=connected?'Fireworks auto':'Waiting for traffic'
   $('.indicator').classList.toggle('active',connected)
   $('#off').hidden=screen!=='live'
+  if(screen==='landing'){
+    $('header').append(motion)
+    $('main').prepend(intro)
+    $('main').append(framing)
+  }else {
+    motion.remove()
+    intro.remove()
+    framing.remove()
+  }
   document.body.dataset.view=screen
-  if(changed || !['link','found','connect','off'].includes(screen)){
-    panel.innerHTML=({link,found:()=>found(s.report),connect,compare,hold,race,live,
+  if(changed || !['landing','link','found','connect','off'].includes(screen)){
+    panel.innerHTML=({landing:()=>'',link,found:()=>found(s.report),connect,compare,hold,race,live,
       off:()=>'<h1>Code is off.</h1>'+primary('connect','Compare')})[screen](s)
     panel.classList.toggle('enter',changed)
     if(changed) window.scrollTo(0,0)
@@ -207,8 +229,25 @@ function show(s){
   $('#detail').innerHTML=details(s,screen)
   $('details').open=!!expanded && !changed
   if(s.fault) $('#error').textContent='Logging unavailable · Code is off'
-  document.title='Tier Zero'+(screen==='link'?'':' · '+(screen==='race'?'Ready':screen[0].toUpperCase()+screen.slice(1)))
+  document.title='Tier Zero'+(screen==='landing'?'':' · '+(screen==='race'?'Ready':screen[0].toUpperCase()+screen.slice(1)))
 }
+
+function visit(scan,push=true){
+  if(push) history.pushState(null,'',scan?'#scan':location.pathname)
+  if(!current || current.report) return
+  const object=$('#object'), before=object.getBoundingClientRect()
+  show(current,true)
+  if(!reduced.matches && !motion.querySelector('input').checked){
+    const after=object.getBoundingClientRect()
+    const x=before.x-after.x+(before.width-after.width)/2
+    const y=before.y-after.y+(before.height-after.height)/2
+    object.animate([{transform:'translate('+x+'px,'+y+'px) scale('+(before.width/after.width)+')'},
+      {transform:'none'}],{duration:680,easing:'cubic-bezier(.22,.72,.21,1)'})
+  }
+  if(scan) $('.scan input')?.focus({preventScroll:true})
+  else $('#begin').focus({preventScroll:true})
+}
+window.addEventListener('popstate',()=>visit(location.hash==='#scan',false))
 
 async function change(action,fields={}){
   if(!current || busy) return
@@ -288,7 +327,16 @@ document.addEventListener('submit',e=>{
 document.addEventListener('click',async e=>{
   const target=e.target.closest('a,button')
   if(!target) return
-  if(target.hasAttribute('data-signin')){
+  if(target.id==='begin'){
+    visit(true)
+  }else if(target.id==='example'){
+    e.preventDefault()
+    $('input').value='https://github.com/madanarnav2004/needle-studio'
+    $('input').focus()
+  }else if(target.id==='restart'){
+    e.preventDefault()
+    change('restart')
+  }else if(target.hasAttribute('data-signin')){
     e.preventDefault()
     signIn()
   }else if(target.id==='cancel-login'){
@@ -298,9 +346,11 @@ document.addEventListener('click',async e=>{
   }else if(target.matches('.brand')){
     e.preventDefault()
     if(current?.report && current.mode!=='on') change('reset')
+    else if(!current?.report && location.hash==='#scan') visit(false)
   }else if(target.dataset.copy){
     e.preventDefault()
-    const value=target.dataset.copy==='prompt'?prompt:base
+    const base=baseURL(current)
+    const value=target.dataset.copy==='prompt'?prompt(base):base
     try{
       await navigator.clipboard.writeText(value)
       const original=target.innerHTML
@@ -338,4 +388,5 @@ $('.visual').addEventListener('transitionend',e=>{
   if(current && e.propertyName==='height') drawFlow(current,screenFor(current),[])
 })
 refresh()
-setInterval(refresh,850)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh()})
+setInterval(()=>{if(!current?.hosted || (current.connected && !document.hidden) || offline) refresh()},850)

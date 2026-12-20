@@ -87,8 +87,18 @@ code{font:400 1em var(--mono)}
 @keyframes file{0%{opacity:0;transform:translate(-310%,0)}20%{opacity:1}80%{opacity:.85}100%{opacity:0;transform:translate(-50%,0) scale(.55)}}
 .diff,.stats>div,.answers>div{border-radius:14px;border:1px solid var(--hair);background:var(--wash)}
 .diff{width:min(100%,510px);margin:16px auto 18px;display:flex;align-items:center;text-align:left;padding:16px 20px;gap:10px;font:15px/2 var(--mono)}
-.diff div{flex:1;color:var(--dim)}
-.diff em{display:block}
+.diff div{flex:1;color:var(--dim);min-width:0}
+.diff em{display:block;overflow-wrap:anywhere;user-select:all}
+.example,.cap{display:block;color:var(--soft);font-size:14px}
+.example{margin:18px auto -12px;width:fit-content}
+.cap{margin:0 auto 12px}
+.cap a,.example:hover{color:var(--ice);text-decoration:underline;text-underline-offset:4px}
+.cap a{font-weight:600;padding:10px 0}
+.instruction{color:var(--soft);font-size:16px;margin:12px auto 0}
+.instruction code{font-size:14px;color:var(--ice)}
+.meta .diff{margin:4px 0;font-size:12px}
+.meta .prompt{margin-bottom:12px}
+.meta .prompt svg{height:16px}
 .diff a,.prompt{display:inline-flex;align-items:center;gap:8px;color:var(--ice);font:500 14px "DM Sans",Arial,sans-serif}
 .diff svg,.prompt svg{width:16px}
 .diff a:hover,.prompt:hover{text-decoration:underline}
@@ -172,7 +182,7 @@ code{font:400 1em var(--mono)}
   .scan input{height:58px;font-size:16px}
   .scan>svg{width:20px}
   .primary{position:fixed;left:19px;right:19px;bottom:calc(17px + env(safe-area-inset-bottom));min-width:0;height:54px;z-index:6;box-shadow:0 0 0 12px var(--bg),0 0 40px 30px var(--bg);border-radius:28px}
-  body:has(.primary) main{padding-bottom:110px}
+  body:has(#panel .primary) main{padding-bottom:110px}
   #panel.enter{animation:none}
   .diagram{font-size:11px;grid-template-columns:minmax(0,1.6fr) 40px minmax(0,1.15fr);margin-bottom:18px}
   .pair{flex-direction:column;align-items:flex-start;gap:3px;padding:6px 0}
@@ -209,3 +219,56 @@ code{font:400 1em var(--mono)}
 [data-signin], #cancel-login{color:var(--ice);text-decoration:underline;text-underline-offset:3px}
 #cancel-login{display:inline-block;margin-top:20px;font-size:13px}
 .price + .primary{margin-top:20px}
+
+/* The original Stripe build's cover shares one canvas with the scanner. */
+body:not([data-view=landing]) :is(#intro,#framing,.motion),
+[data-view=landing] :is(#panel,#detail){display:none}
+[data-view=landing]{--sky-x:71%;--sky-y:45%;--rim:clamp(84px,12vh,134px)}
+[data-view=landing] main{width:min(100%,1780px);padding:0 var(--g);min-height:calc(100svh - var(--rim));display:grid;grid-template-columns:49% 51%;grid-template-rows:1fr auto;text-align:left;align-items:center}
+[data-view=landing] .visual{grid-area:1/2;--size:min(53vw,clamp(440px,75svh,930px));width:116%;margin-left:-8%;transition:none}
+[data-view=landing] canvas{cursor:grab;touch-action:pan-y;transform:translate(-.6%,-2.4%) scale(1.055)}
+[data-view=landing] canvas:active{cursor:grabbing}
+:is([data-view=landing],[data-view=link]) #object,[data-view=link] .visual{transition:none}
+[data-view=landing] #error{grid-area:2/1/3/-1;position:absolute;bottom:0}
+#intro{grid-area:1/1;z-index:1;padding:38px 0 52px}
+#headline{margin:0;font-size:clamp(3.4rem,min(6.72vw,11.7vh),7.75rem);font-weight:470;letter-spacing:-.077em;line-height:.977}
+#headline em{display:inline-block;margin-top:.035em;font-size:1.21em}
+#intro p{color:#b5bfd4;line-height:1.55;font-size:clamp(1.04rem,1.34vw,1.37rem);margin:clamp(22px,3.65vh,45px) 0 clamp(26px,4vh,45px);letter-spacing:-.021em}
+#begin{gap:.3em}
+#framing{grid-area:2/1/3/-1;min-height:var(--rim);border-top:1px solid var(--hair);display:flex;align-items:center;justify-content:space-evenly;gap:20px;color:#bac5dd;font-size:clamp(15px,1.29vw,21px);letter-spacing:-.024em;white-space:nowrap}
+#framing :is(a,b){font-weight:600;letter-spacing:-.04em;color:var(--text)}
+#framing svg{width:1.68em;margin-right:.18em;vertical-align:-.08em}
+#framing .zero{font-size:inherit;height:1.13em;width:.86em;border-width:2px;vertical-align:-.19em;margin-right:.52em}
+#framing .zero:after{inset:1px}
+#framing a:hover{color:var(--ice)}
+#framing em{font:italic 400 1.31em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.015em}
+.motion{display:grid;place-items:center;position:relative;width:36px;height:36px;border:1px solid var(--hair);border-radius:50%;background:var(--wash);cursor:pointer}
+.motion svg{width:15px;fill:none;stroke:var(--soft);stroke-width:2.7}
+.motion input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;opacity:0}
+.motion:focus-within{outline:2px solid var(--ice);outline-offset:3px}
+.motion:has(:checked) svg{display:none}
+.motion:has(:checked):after{content:"";margin-left:2px;border:6px solid transparent;border-left:9px solid var(--soft);border-right:0}
+@media(max-width:900px){
+  [data-view=landing]{--sky-x:58%;--sky-y:60%}
+  [data-view=landing] main{grid-template-columns:100%;grid-template-rows:auto minmax(210px,1fr) auto}
+  #intro{padding:14px 0 0}
+  #headline{font-size:clamp(50px,min(12.9vw,7.8svh),80px)}
+  #intro p{margin:20px 0;font-size:16px}
+  [data-view=landing] .visual{grid-area:2/1;--size:min(87vw,36svh,440px);width:100%;margin:0}
+  #framing{grid-area:3/1;flex-direction:column;gap:8px;align-items:flex-start;justify-content:center;min-height:98px;font-size:clamp(13px,3.7vw,16px)}
+  #framing svg{width:1.45em}
+  #framing .zero{margin-left:.27em;margin-right:.84em}
+}
+@media(max-width:650px){
+  [data-view=landing]{--rim:72px;--g:19px}
+  [data-view=landing] main{padding-bottom:calc(85px + env(safe-area-inset-bottom))}
+  [data-view=landing] .indicator{font-size:11px}
+  [data-view=landing] header{gap:12px}
+  #intro{padding-top:16px}
+  #headline{font-size:clamp(45px,min(14.8vw,7.3svh),65px)}
+  #intro p{font-size:clamp(13px,3.9vw,16px);margin:17px 0 0}
+  #framing{min-height:88px}
+  .motion{width:30px;height:30px}
+  .motion svg{width:12px}
+}
+@media(prefers-reduced-motion:reduce){.motion{display:none}}

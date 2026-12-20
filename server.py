@@ -35,10 +35,12 @@ def end_to_end(headers):
 
 class Server(ThreadingHTTPServer):
     bind_host = "127.0.0.1"
+    local_signin = True
+    max_budget = MAX_BUDGET
 
     def __init__(self, port, database, budget, *, handler=None):
-        if type(budget) is not int or not 1 <= budget <= MAX_BUDGET:
-            raise ValueError("Choose 1–3 provider attempts.")
+        if type(budget) is not int or not 1 <= budget <= self.max_budget:
+            raise ValueError(f"Choose 1–{self.max_budget} provider attempts.")
         self.remaining = budget
         self.next_prune = time.monotonic()+3600
         self.mutex = threading.Lock()
@@ -56,7 +58,7 @@ class Server(ThreadingHTTPServer):
             self.console = Console(self.ledger)
             self.console.fault = True
         self.github = None
-        if self.bind_host == "127.0.0.1":
+        if self.bind_host == "127.0.0.1" and self.local_signin:
             from github_signin import Device
             self.github = Device()
         super().__init__((self.bind_host, port), handler or Handler)

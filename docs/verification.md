@@ -1,8 +1,28 @@
 # Tier Zero verification · December 20, 2026
 
-[Desktop race](race.png) · [390 px race](race-390.png) · [Live](live.png) · [390 px live](live-390.png)
+## Public HTTPS run
 
-## What ran
+I opened the [public service](https://tier-zero-public-ad24jcy7vq-el.a.run.app/) in two fresh browsers on December 20. Each scanned [Needle Studio](https://github.com/madanarnav2004/needle-studio/tree/cf72a71a1efe35c384bc17cd805229495f4b9c18) and connected to a different workspace. I checked the URL and agent prompt in the first browser, set the desk’s OpenAI client to that HTTPS base URL and clicked the pickup buttons. The other dashboard stayed at zero requests with no price or race. Its budget was untouched.
+
+The first request started at 17:57:49 UTC and the last at 17:58:52 UTC. The 40 requests used one worker and no restarts. All 21 Fireworks responses reported `deepseek-v4p1-flash-1214-ultrafast`. I recomputed each charge from the response model, logged usage and pricing file. Turn off persisted across a reload.
+
+| Observed on this lookup | Result |
+| --- | ---: |
+| Exact comparisons | 20 of 20 |
+| [Race](public-race.jpg), all 20 logged costs | $0.001470000 |
+| Race, retaining the twentieth cost | $0.000046875 |
+| List-price difference for that replay | −96.8% |
+| [Live](public-live.jpg), code answers with `forwarded=0` | 19 |
+| Live model checks | 1, agreed |
+| Tokens on all 21 model calls | 2,053 |
+| Spent at list price | $0.001543875 |
+| Estimated saved, 19 × measured average | $0.001396839286 |
+
+The replay reuses logged costs and sends no extra requests. The live estimate excludes hosting charges and credits. An earlier test hit a snapshot write limit. The app got a response through fail-open, but the last call lacked a durable receipt. That earlier workspace contributes no rows to these figures. The public proxy now spaces storage writes. Its code latency field measures the lookup before the durable write and network delivery.
+
+## Local recording
+
+[Desktop race](race.png) · [390 px race](race-390.png) · [Live](live.png) · [390 px live](live-390.png)
 
 I started `python3 -IB server.py --new-take` on loopback and confirmed that `recording_log` had zero rows. I scanned [Needle Studio at cf72a71](https://github.com/madanarnav2004/needle-studio/blob/cf72a71a1efe35c384bc17cd805229495f4b9c18/shop/pickup.py#L7), connected the dashboard and used the actual pickup desk buttons in Chromium. The bundled desk uses the official OpenAI SDK with its base URL changed. This example was written to fit the one lookup pattern V0 recognizes.
 
@@ -54,7 +74,7 @@ SQL
 
 ## Coding evidence and prior work
 
-The starting materials included the Python scanner, local test console and tests. The dashboard adapts the earlier Tier Zero landing page’s lettering, colors and three-band canvas. The included [DM Sans](../web/fonts/dm-sans.txt), [IBM Plex Mono](../web/fonts/ibm-plex-mono.txt) and [Instrument Serif](../web/fonts/instrument-serif.txt) faces carry their original licenses.
+The starting materials included the Python scanner, local test console and tests. The dashboard adapts the earlier Tier Zero landing page’s lettering, colors and three-band canvas. The [new cover](landing.jpg) reuses the team’s earlier Stripe build layout. The Fireworks mark beside Nexus Auto comes from [Nexus](https://nexus.fireworks.ai/) and identifies the independent router. The included [DM Sans](../web/fonts/dm-sans.txt), [IBM Plex Mono](../web/fonts/ibm-plex-mono.txt) and [Instrument Serif](../web/fonts/instrument-serif.txt) faces carry their original licenses.
 
 The new work includes the forwarding proxy, traffic accounting, SDK app, repository intake, comparison and sampling controls, dashboard, deployment tools, bounded JS/TS support and local GitHub sign-in. Codex assisted with implementation and testing.
 
@@ -64,8 +84,9 @@ For the pitch pass, I used the Nexus CLI’s Codex provider in an isolated Codex
 
 ## Checks
 
-- `python3 -B -m unittest discover -s tests -v` and `python3.13 -B -m unittest discover -s tests -v` passed all 70 tests on each interpreter. The forced exception test used the real SDK and a local test receiver. The unmodified request still reached that receiver. Disagreement, Turn off, sampling, retention, recording reset and the cap were exercised in isolation.
+- `python3 -B -m unittest discover -s tests -v` and `python3.13 -B -m unittest discover -s tests -v` passed all 77 tests on each interpreter. The forced exception tests covered local and hosted routing using a local test receiver. The unmodified request still reached that receiver. Disagreement, Turn off, sampling, retention, recording reset and the caps were exercised in isolation.
+- `node tests/public.cjs` checked the cover, motion controls, scan, both copy actions, 21-call cap, workspace isolation and restart at desktop and 390 px.
 - `node tests/dashboard.cjs` passed desktop and 390 px Chromium runs. It checks the one-time pitch, both italic phrases, aligned lane names, two-significant-figure totals, full amounts in Details, holds, approval, immediate Turn off and reduced motion. `node tests/ui.cjs` passed its separate legacy journey with 33 browser POSTs and 24 local receiver receipts. Test traffic never enters the live ledger.
 - I compared the dashboard with the original landing at desktop width and checked the phone layout. The recording uses the public repo, the real desk and the real proxy. The screenshots in this folder come from the measured run.
 - I checked all reachable Git history in the original workspace and a fresh mirror of the public Needle Studio repository with Gitleaks, file history inspection and an in-memory comparison against the local application credential. No tracked environment file or matching key was found. Earlier workspace commits contain deployment identifiers and an author email. The public export excludes that history, local logs and archived test captures. The original history was preserved.
-- The [private deployment (IAM)](https://tier-zero-nexus-ad24jcy7vq-el.a.run.app) returned HTTP 403 without authentication. The deployment script was tested against a local command stub. This pass did not redeploy it or verify hosted inference or a private repository scan.
+- The [private deployment (IAM)](https://tier-zero-nexus-ad24jcy7vq-el.a.run.app) returned HTTP 403 without authentication. It remains separate from the public dashboard. Private repository scanning remains unverified.

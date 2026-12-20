@@ -1,5 +1,4 @@
-// Tier Zero's landing pose. Project the three bands once at full display
-// density. Only light and breathing move here. Request paths live in app.js.
+// Reproject the three bands on drag. Between gestures, animate only the lights.
 const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d')
 const still = document.createElement('canvas')
@@ -40,7 +39,8 @@ function pigments(color) {
   return atlas
 }
 const atlas = [[35,99,255],[100,166,255],[211,223,250]].map(pigments)
-const yaw = -.42, pitch = .22, roll = .42
+let yaw = -.42, pitch = .22
+const roll = .42
 function rotate(x,y,z) {
   const a = x*cos(yaw)+z*sin(yaw), b = z*cos(yaw)-x*sin(yaw)
   const c = y*cos(pitch)-b*sin(pitch)
@@ -61,6 +61,8 @@ function light(c,x,y,r,opacity) {
   c.fillRect(x-r,y-r,2*r,2*r)
 }
 function paint() {
+  seed=43536
+  base.clearRect(0,0,size,size)
   const points = []
   for (let k=0;k<3;k++) {
     const strands=22+k*2, n=239+80*k
@@ -102,20 +104,33 @@ function paint() {
 paint()
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const pause=document.querySelector('#pause')
+let drag, dirty=false
 let frame, last = -100
 function draw(time) {
-  if (!reduced.matches && !document.hidden) frame=requestAnimationFrame(draw)
+  const stillFrame=reduced.matches || pause.checked
+  if (!stillFrame && !document.hidden) frame=requestAnimationFrame(draw)
   if (time-last<40) return
+  if (dirty){paint();dirty=false}
   last=time
   ctx.clearRect(0,0,size,size)
-  const drift=reduced.matches?0:2.5*sin(time/1580)
+  const drift=stillFrame?0:2.5*sin(time/1580)
   ctx.drawImage(still,-drift,-drift,size+2*drift,size+2*drift)
-  if (reduced.matches) return
+  if (stillFrame) return
   ctx.globalCompositeOperation='lighter'
   for (let k=0;k<3;k++) {
     const u=time*(.00034-k*.000046)+2.9*k
     const [x,y]=project(k,u,.83*sin(u*3)+2*u,.088)
     light(ctx,x,y,55,.18+.08*sin(u*3))
+    for(let i=0;i<9;i++){
+      const [a,b]=project(k,u-i*.027,.83*sin(u*3)+2*u-i*.1,.089)
+      const opacity=(1-i/9)*(.45+.28*sin(u*3))
+      ctx.fillStyle='rgba(222,240,255,'+opacity+')'
+      ctx.beginPath()
+      ctx.arc(a,b,1.35,0,TAU)
+      ctx.fill()
+      light(ctx,a,b,10,opacity*.46)
+    }
   }
   ctx.globalCompositeOperation='source-over'
 }
@@ -125,5 +140,26 @@ function refresh() {
   draw(performance.now())
 }
 reduced.addEventListener('change',refresh)
+pause.addEventListener('change',refresh)
+canvas.addEventListener('pointerdown',e=>{
+  if(document.body.dataset.view!=='landing'||drag||e.button!==0) return
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
+  canvas.setPointerCapture(e.pointerId)
+})
+canvas.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId) return
+  yaw=drag.yaw+(e.clientX-drag.x)*4/canvas.clientWidth
+  pitch=min(.78,max(-.78,drag.pitch+(e.clientY-drag.y)*2/canvas.clientHeight))
+  dirty=true
+  if(reduced.matches||pause.checked) refresh()
+})
+canvas.addEventListener('lostpointercapture',()=>{drag=null})
+document.querySelector('#begin').addEventListener('click',()=>{
+  yaw=-.42
+  pitch=.22
+  dirty=true
+  pause.checked=false
+  refresh()
+})
 document.addEventListener('visibilitychange',refresh)
 refresh()

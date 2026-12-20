@@ -54,14 +54,27 @@ npm install --prefix "$tools" playwright
 "$tools/node_modules/.bin/playwright" install chromium
 export NODE_PATH="$tools/node_modules"
 node tests/dashboard.cjs
+node tests/public.cjs
 node tests/ui.cjs
 ```
 
-Set `CHROME` to the path of an existing Chromium executable to use that browser instead. The second suite checks the earlier UI in `tests/legacy`. No fixture or historical screenshot feeds the dashboard.
+Set `CHROME` to the path of an existing Chromium executable to use that browser instead. The public suite runs two isolated browser sessions against loopback workers. The last suite checks the earlier UI in `tests/legacy`. No fixture or historical screenshot feeds the dashboard.
+
+## Public service
+
+[Open Tier Zero](https://tier-zero-public-ad24jcy7vq-el.a.run.app/) and click **Build your Tier Zero**. **Use Needle Studio** fills the public repository field. Scan still downloads the actual commit. After **Connect**, copy the HTTPS base URL into your app. Click **Get label** in the running pickup desk or send requests from your own supported app. Keep the dashboard open in that browser.
+
+The service gives each browser a random, secure, HTTP-only cookie. Clearing it loses access to that workspace. A separate URL routes SDK writes and cannot read the log or change modes. Anyone with the URL could send their own requests into that comparison, so keep it out of source control and screen recordings. The public proxy strips cookies and platform headers. It relays the app’s Fireworks authorization to Fireworks. There is no shared inference key. Use only non-sensitive requests. The operator has access to the stored logs.
+
+Each active workspace runs in its own loopback process with up to 21 provider attempts. One clean set of 20 agreements leaves one live model check. The cap includes failed attempts. At the cap, **Restart proxy** retires the worker. The next request starts a new one from its private SQLite snapshot, retaining evidence and holds. Reapprove code after any process restart. Eviction or a cold start retains the logged budget. Idle workers can be evicted after 15 minutes or when the bounded pool fills.
+
+The hosted app uses a dedicated service account named `tier-zero-public`, a separate private bucket and a single Cloud Run instance. Use public access prevention, uniform access, no soft deletion, and an age-30 deletion rule on that bucket. Grant the runtime object access on that bucket alone. Set the four variables below to the public service's resources and run `deploy/cloud-run.sh public`. Only the allowlisted source files enter the build. This command deploys the separate `tier-zero-public` service.
+
+Generation checks prevent a stale worker overwriting another snapshot. The service spaces updates to the same object in line with [Cloud Storage write limits](https://docs.cloud.google.com/storage/quotas). Rapid clicks may wait for a durable write. Only conditional storage uploads retry on throttling or temporary server errors. The proxy never retries a dispatched inference. A storage outage can leave a forwarded request without a durable receipt. In that case the last persisted rows are the only available billing evidence.
 
 ## Private deployment (IAM)
 
-The [private deployment (IAM)](https://tier-zero-nexus-ad24jcy7vq-el.a.run.app) requires Google Cloud Run invocation permission. Anonymous requests return 403. Use the local proxy to evaluate the app. The remote service has a separate log, routing state and process cap. Hosted inference remains unverified.
+The [private deployment (IAM)](https://tier-zero-nexus-ad24jcy7vq-el.a.run.app) requires Google Cloud Run invocation permission. Anonymous requests return 403. It has a separate identity, storage, routing state and process cap. Use the [public service](https://tier-zero-public-ad24jcy7vq-el.a.run.app/) to evaluate the hosted app.
 
 Only an operator with an authorized gcloud login needs these variables. There are no fallback project or storage settings.
 

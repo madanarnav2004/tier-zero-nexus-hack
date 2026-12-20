@@ -3,7 +3,19 @@ Nexus Auto decides which model. Tier Zero decides whether you need one.
 
 Tier Zero answers the calls that are really lookups with code, and sends everything else to Nexus Auto unchanged. If they ever disagree, the call site goes back to the model.
 
-## 30-second setup
+## [Open Tier Zero](https://tier-zero-public-ad24jcy7vq-el.a.run.app/)
+
+1. Click **Build your Tier Zero**. Paste a public GitHub URL or choose **Use Needle Studio**. Click **Scan** and **Connect** if the scanner finds a supported lookup.
+2. Copy your browser’s HTTPS `base_url` or the coding-agent prompt. Change only that setting in your app and restart it. For [Needle Studio](https://github.com/madanarnav2004/needle-studio#readme), edit `app.py` and run the pickup desk with your own Fireworks key. Keep keys out of the browser and the prompt.
+3. Use the app. The dashboard fills with actual requests. After 20 matches, review the race and choose **Turn on**. **Turn off** is immediate. The public workspace allows 21 provider attempts per process. **Restart proxy** resumes from the log.
+
+Opening the page and scanning are free of model calls. Your app supplies its own credentials. Requests can cost money. Use non-sensitive data. Keep your workspace URL private and share the [homepage](https://tier-zero-public-ad24jcy7vq-el.a.run.app/) instead.
+
+[![Open Tier Zero](docs/landing.jpg)](https://tier-zero-public-ad24jcy7vq-el.a.run.app/)
+
+[Public run and costs](docs/verification.md#public-https-run) · [Phone view](docs/landing-390.jpg) · [Race](docs/public-race.jpg) · [Live counts](docs/public-live.jpg)
+
+## Run locally
 
 From the repo root on macOS or Linux with Python 3.10+ and a Fireworks key, start two terminals.
 
@@ -14,11 +26,11 @@ From the repo root on macOS or Linux with Python 3.10+ and a Fireworks key, star
 
 The first desk launch installs the pinned OpenAI SDK into its own virtual environment. Paste the key at the hidden prompt or use `FIREWORKS_API_KEY` in the app’s ignored `examples/needle-studio/.env`. The proxy uses the Python standard library. Opening either page costs no model calls.
 
-1. Paste `https://github.com/madanarnav2004/needle-studio` into Tier Zero. Click **Scan** and **Connect**. The bundled app already points at the proxy.
+1. Click **Build your Tier Zero** and paste `https://github.com/madanarnav2004/needle-studio`. Click **Scan** and **Connect**. The bundled app already points at the local proxy.
 2. Click **Get label** or **Refresh** in Needle Studio. Each click during Compare makes a real, potentially billable request. After three provider attempts, press Ctrl+C in the proxy terminal and rerun `python3 -IB server.py`. Compare resumes. Leave the desk running.
 3. After 20 agreements, inspect the race and click **Turn on**. Every twentieth matched request still goes to the model. **Turn off** takes effect immediately.
 
-**Limits** · V0 recognizes one literal label lookup pattern. Needle Studio was written to exercise it. The hack gate uses 20 comparisons. The planned launch gate of 500 over seven days is unimplemented. Prices are list-price estimates. Private repository scans and hosted inference remain unverified.
+**Limits** · V0 recognizes one literal label lookup pattern. Needle Studio was written to exercise it. The hack gate uses 20 comparisons. The planned launch gate of 500 over seven days is unimplemented. Prices are list-price estimates. Private repository scans remain unverified.
 
 [![The logged Needle Studio comparison and its one-in-twenty check](docs/race.png)](docs/verification.md)
 
@@ -56,11 +68,12 @@ The proxy forwards the model the caller chose. It relays the caller’s authoriz
 ```sh
 python3 -B -m unittest discover -s tests -v
 node tests/dashboard.cjs
+node tests/public.cjs
 node tests/ui.cjs
 ```
 
-Run the desk once for the SDK test. The browser suites need Playwright and Chromium. [Test setup, matching, accounting and deployment](docs/operations.md) includes the [private deployment (IAM)](https://tier-zero-nexus-ad24jcy7vq-el.a.run.app). Judges should use the local instructions. The hosted URL returns 403 for anonymous visitors.
+Run the desk once for the SDK test. The browser suites need Playwright and Chromium. See [test setup, matching, accounting and deployment](docs/operations.md).
 
 ## Not built yet
 
-Multi-user hosting, keys per customer, general-purpose JS/TS analysis, private scanning on the hosted service, and enforcement of the seven-day gate.
+Account-based workspaces, managed keys per customer, general-purpose JS/TS analysis, private scanning on the hosted service, and enforcement of the seven-day gate.

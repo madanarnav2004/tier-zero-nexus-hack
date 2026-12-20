@@ -18,9 +18,10 @@ OBJECT = "traffic.sqlite3"
 
 class Snapshot:
     """One writer, one private object. Never open SQLite on a network mount."""
-    def __init__(self, bucket):
-        if not re.fullmatch("[a-z0-9-]{3,63}", bucket):
-            raise ValueError("Invalid bucket")
+    def __init__(self, bucket, name=OBJECT):
+        if not re.fullmatch("[a-z0-9-]{3,63}", bucket) or not re.fullmatch(r"(?:traffic|[0-9a-f]{32})\.sqlite3", name):
+            raise ValueError("Invalid snapshot location")
+        self.name = name
         self.base = "/storage/v1/b/"+bucket+"/o"
         self.generation = "0"
 
@@ -43,7 +44,7 @@ class Snapshot:
             storage.close()
 
     def load(self):
-        status, generation, data = self.request("GET", self.base+"/"+OBJECT+"?alt=media")
+        status, generation, data = self.request("GET", self.base+"/"+self.name+"?alt=media")
         if status == 404:
             return
         if status != 200 or not generation or not generation.isdecimal() or not data.startswith(b"SQLite format 3\0"):
@@ -52,11 +53,14 @@ class Snapshot:
         return data
 
     def save(self, data):
-        path = "/upload"+self.base+"?uploadType=media&name="+OBJECT+"&ifGenerationMatch="+self.generation
-        status, _, content = self.request("POST", path, data)
-        if status == 429:
-            time.sleep(1.05)
+        path = "/upload"+self.base+"?uploadType=media&name="+self.name+"&ifGenerationMatch="+self.generation
+        # Only retry the conditional object upload, never an inference.
+        for delay in (0, 1.1, 2.2, 4.4):
+            if delay:
+                time.sleep(delay)
             status, _, content = self.request("POST", path, data)
+            if status not in (429, 500, 502, 503, 504):
+                break
         if status != 200:
             raise OSError("Snapshot write failed or another writer took ownership")
         self.generation = json.loads(content)["generation"]
