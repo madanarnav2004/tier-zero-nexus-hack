@@ -41,6 +41,7 @@ async function journey(browser,port,mobile){
   try{
     await page.goto(origin)
     await page.waitForSelector('body[data-view=landing]')
+    assert.equal(await page.locator('#headline').innerText(),'Keep more\nof every\nAI dollar.')
     assert.equal((await page.locator('#framing').innerText()).replace(/\s+/g,' ').trim(),
       'Nexus Auto decides which model. Tier Zero decides whether you need one.')
     assert.equal(await page.locator('#framing a svg path').count(),3)

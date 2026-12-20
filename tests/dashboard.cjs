@@ -43,7 +43,7 @@ async function journey(browser, mobile){
     await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}))
     await page.goto(local+'/')
     await screen('landing')
-    assert.equal(await page.locator('#headline').innerText(),'Earn on\nevery\nAI dollar.')
+    assert.equal(await page.locator('#headline').innerText(),'Keep more\nof every\nAI dollar.')
     await page.click('#begin')
     await page.waitForSelector('input')
     await screen('link')
