@@ -14,7 +14,8 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 from ledger import CAPTURE, DATABASE, Ledger, metering, parse
-from routing import Console
+from pricing import picodollars
+from routing import Console, live, replay
 
 ASSETS = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
           "/app.js": ("app.js", "text/javascript"), "/zero.js": ("zero.js", "text/javascript")}
@@ -31,6 +32,23 @@ def end_to_end(headers):
     skip = HOP.union(item.strip().lower() for val in headers.get_all("Connection", [])
                      for item in val.split(","))
     return [(k, v) for k, v in headers.items() if k.lower() not in skip]
+
+
+def recorded_pickups():
+    """Read the published Needle Studio measurements without opening a user ledger."""
+    recorded = json.loads((BASE / "needle-run.json").read_bytes())
+    rows = []
+    for index, row in enumerate(recorded["rows"], 1):
+        forwarded = row["route"] == "model"
+        usage = ({k: row[k] for k in ("input_tokens", "cached_tokens", "output_tokens")}
+                 if forwarded else None)
+        rows.append(dict(id=index, mode=row["mode"], status=row["status"], route=row["route"],
+                         comparison=row.get("comparison"), forwarded=forwarded, site="needle-studio",
+                         usage=json.dumps(usage) if usage else None,
+                         cost_pico=picodollars(recorded["model"], usage) if usage else None))
+    compared = [r for r in rows if r["mode"] == "compare" and r["comparison"] == "same"]
+    return dict(date=recorded["date"], model=recorded["model"], race=replay(compared), live=live(rows),
+                events=[{k:r[k] for k in ("mode","status","route","comparison","forwarded")} for r in rows])
 
 
 class Server(ThreadingHTTPServer):
@@ -127,7 +145,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed():
             return
-        if self.path == "/api/state":
+        if self.path == "/api/history/needle-studio":
+            try:
+                self.reply(recorded_pickups())
+            except (OSError, ValueError, TypeError, KeyError):
+                self.error(503, "Recorded run unavailable.")
+        elif self.path == "/api/state":
             try:
                 self.reply(self.state())
             except (sqlite3.Error, OSError, ValueError):

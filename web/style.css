@@ -272,3 +272,37 @@ body:not([data-view=landing]) :is(#intro,#framing,.motion),
   .motion svg{width:12px}
 }
 @media(prefers-reduced-motion:reduce){.motion{display:none}}
+
+/* Optional paths from Connect. The dashboard resumes as soon as app traffic arrives. */
+.try{display:flex;align-items:center;justify-content:center;gap:27px;margin:26px auto 0}
+.try+.wait{margin-top:22px}
+#try-request,.back{display:inline-block;font-size:14px;color:var(--soft);padding:7px 0}
+#try-request:hover,.back:hover{color:var(--ice);text-decoration:underline;text-underline-offset:4px}
+#try-request:after{content:" ↗";color:var(--ice)}
+#single-request{max-width:480px;margin:18px auto 0}
+.request-fields{display:grid;grid-template-columns:2fr 3fr;gap:15px;text-align:left}
+.request-fields label{display:grid;gap:7px;min-width:0;color:var(--soft);font-size:14px}
+.request-fields :is(select,input){width:100%;border:1px solid var(--hair);border-radius:12px;background:var(--wash);font:14px var(--mono);padding:0 12px;height:48px;color:var(--text)}
+.request-fields option{color:var(--text);background:var(--bg)}
+.request-fields :is(select,input):focus-visible{outline:1px solid var(--ice)}
+#single-request .tagline{margin:16px auto 24px}
+#single-request .back{margin-left:24px}
+[data-recorded] .indicator,.recording{color:var(--ice)}
+.recording{font:13px var(--mono);margin-top:15px}
+[data-recorded] #detail .back{margin-right:20px}
+[data-recorded] .progress .filled{animation:arrive .28s ease both}
+#history-race,#history-done{margin-top:25px}
+@media(min-width:651px) and (max-height:850px){
+  body[data-view=connect] .visual{--size:clamp(162px,30svh,256px)}
+}
+@media(max-width:650px){
+  .try{margin-top:6px}
+  .try+.wait{margin-top:12px}
+  .request-fields{grid-template-columns:1fr;gap:10px}
+  .request-fields :is(input,select){font-size:16px}
+  #single-request .tagline{margin:16px auto 5px;font-size:11px}
+  #single-request .back{margin:0}
+  #history-race,#history-done{margin-top:0}
+  [data-recorded] .indicator{font-size:10px}
+  [data-recorded] .indicator:before{display:none}
+}

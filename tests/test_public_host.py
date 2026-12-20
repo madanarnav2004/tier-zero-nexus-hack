@@ -175,6 +175,28 @@ class PublicTest(unittest.TestCase):
             for value in (b"test-sentinel",cookie1.encode().split(b"=")[1],cookie2.encode().split(b"=")[1]):
                 self.assertNotIn(value,file.read_bytes())
 
+    def test_recorded_run_is_read_only_and_independent(self):
+        replay = self.request("/api/history/needle-studio")
+        self.assertNotIn("Set-Cookie", self.headers)
+        self.assertFalse(self.server.workers)
+        self.assertFalse(list(self.storage.iterdir()))
+        cookie, state, _ = self.connect()
+        self.assertEqual(self.request("/api/history/needle-studio",cookie=cookie),replay)
+        self.request("/api/history/needle-studio",{},cookie,expect=404)
+        self.assertEqual(self.request(cookie=cookie),state)
+        self.assertFalse(self.provider.calls)
+        self.assertEqual(set(replay),{"date","model","race","live","events"})
+        self.assertEqual(len(replay["events"]),40)
+        for row in replay["events"]:
+            self.assertEqual(set(row),{"status","route","comparison","forwarded","mode"})
+        race = replay["race"]
+        self.assertEqual((race["n"],race["modelCalls"],race["percent"]),(20,1,96.8))
+        self.assertEqual((race["before"],race["after"]),(1470000000,46875000))
+        self.assertEqual(replay["live"],dict(model=21,code=19,spent=1543875000,
+                                             saved=1396839286,tokens=2053,measured=21))
+        self.assertTrue(all(e["forwarded"] is False for e in replay["events"][20:39]))
+        self.assertEqual(replay["events"][-1]["comparison"],"same")
+
     def test_real_restart_preserves_cap_evidence_turn_off_and_hold(self):
         cookie, state, payload = self.connect()
         path = state["proxy_path"]+"/responses"
@@ -271,7 +293,7 @@ class PublicTest(unittest.TestCase):
         env["TIER_ZERO_SERVICE_ACCOUNT"]="tier-zero-public@test-project.iam.gserviceaccount.com"
         result = run()
         self.assertEqual(result.returncode,0,result.stderr)
-        for item in ("tier-zero-public", "--no-invoker-iam-check","./public_host.py","--args=-IB,public_host.py"):
+        for item in ("tier-zero-public", "--no-invoker-iam-check","./public_host.py","./needle-run.json","--args=-IB,public_host.py"):
             self.assertIn(item,result.stdout.splitlines())
         for part in ("tier-zero-nexus",".env",".sqlite","tests/","docs/","examples/","github_signin.py"):
             self.assertNotIn(part,result.stdout)

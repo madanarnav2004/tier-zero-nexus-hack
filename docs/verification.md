@@ -20,6 +20,12 @@ The first request started at 17:57:49 UTC and the last at 17:58:52 UTC. The 40 r
 
 The replay reuses logged costs and sends no extra requests. The live estimate excludes hosting charges and credits. An earlier test hit a snapshot write limit. The app got a response through fail-open, but the last call lacked a durable receipt. That earlier workspace contributes no rows to these figures. The public proxy now spaces storage writes. Its code latency field measures the lookup before the durable write and network delivery.
 
+### Connect shortcuts
+
+**See a historic run** reads [the 40 recorded rows](../needle-run.json) from the public run above. The server recalculates the race and totals from logged usage. I clicked through the recording in a fresh public workspace and verified that the entire live state was unchanged, including zero requests and all 21 attempts remaining.
+
+In that same workspace I chose **Send a request**, selected `collected` and sent one real request. Fireworks returned HTTP 200 and reported `deepseek-v4p1-flash-1214-ultrafast`. The log showed one agreement, 97 tokens and $0.000072375 at list price. Compare showed 1 of 20 and 20 attempts remained. This separate check contributes no rows to the recorded run.
+
 ## Local recording
 
 [Desktop race](race.png) · [390 px race](race-390.png) · [Live](live.png) · [390 px live](live-390.png)
@@ -84,8 +90,8 @@ For the pitch pass, I used the Nexus CLI’s Codex provider in an isolated Codex
 
 ## Checks
 
-- `python3 -B -m unittest discover -s tests -v` and `python3.13 -B -m unittest discover -s tests -v` passed all 77 tests on each interpreter. The forced exception tests covered local and hosted routing using a local test receiver. The unmodified request still reached that receiver. Disagreement, Turn off, sampling, retention, recording reset and the caps were exercised in isolation.
-- `node tests/public.cjs` checked the cover, motion controls, scan, both copy actions, 21-call cap, workspace isolation and restart at desktop and 390 px.
+- `python3 -B -m unittest discover -s tests -v` and `python3.13 -B -m unittest discover -s tests -v` passed all 78 tests on each interpreter. The forced exception tests covered local and hosted routing using a local test receiver. The unmodified request still reached that receiver. Disagreement, Turn off, sampling, retention, recording reset and the caps were exercised in isolation.
+- `node tests/public.cjs` checked the cover, motion controls, scan, both copy actions, the read-only recording, the single-request flow including failed authentication, the 21-call cap, workspace isolation and restart at desktop and 390 px.
 - `node tests/dashboard.cjs` passed desktop and 390 px Chromium runs. It checks the one-time pitch, both italic phrases, aligned lane names, two-significant-figure totals, full amounts in Details, holds, approval, immediate Turn off and reduced motion. `node tests/ui.cjs` passed its separate legacy journey with 33 browser POSTs and 24 local receiver receipts. Test traffic never enters the live ledger.
 - I compared the dashboard with the original landing at desktop width and checked the phone layout. The recording uses the public repo, the real desk and the real proxy. The screenshots in this folder come from the measured run.
 - I checked all reachable Git history in the original workspace and a fresh mirror of the public Needle Studio repository with Gitleaks, file history inspection and an in-memory comparison against the local application credential. No tracked environment file or matching key was found. Earlier workspace commits contain deployment identifiers and an author email. The public export excludes that history, local logs and archived test captures. The original history was preserved.

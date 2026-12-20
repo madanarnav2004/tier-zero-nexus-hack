@@ -13,7 +13,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/web/fonts"
 cp deploy/Dockerfile "$stage/"
-cp hosted.py server.py ledger.py routing.py scanner.py js_scanner.py public_repo.py pricing.py pricing.json "$stage/"
+cp hosted.py server.py ledger.py routing.py scanner.py js_scanner.py public_repo.py pricing.py pricing.json needle-run.json "$stage/"
 cp web/app.js web/index.html web/style.css web/zero.js "$stage/web/"
 cp web/fonts/DM.woff2 web/fonts/Instrument.woff2 web/fonts/Plex.woff2 "$stage/web/fonts/"
 cp web/fonts/dm-sans.txt web/fonts/instrument-serif.txt web/fonts/ibm-plex-mono.txt "$stage/web/fonts/"

@@ -19,6 +19,7 @@ function precise(pico){
 const panel = $('#panel')
 const motion=$('.motion'), intro=$('#intro'), framing=$('#framing')
 let current, busy=false, polling=false, version=0, offline=false, pitch='shown', pitchTimer
+let historyView=null
 
 function link(s){
   return '<form class="scan">'+github+'<input aria-label="Public GitHub repository" required autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="github.com/owner/repo">'+primary('scan','Scan')+'</form>'
@@ -49,6 +50,8 @@ function setup(s){
 function connect(s){
   return (s.hosted?'<div class="instruction">Change <code>base_url</code> in your app, then send a request.</div>':'')+
     setup(s)+
+    '<div class="try">'+primary('history','See a historic run')+
+    (s.remaining && !s.fault?'<a href="#" id="try-request">Send a request</a>':'')+'</div>'+
     '<div class="wait" role="status">Waiting for your first request…</div>'
 }
 
@@ -71,7 +74,7 @@ function hold(s){
     '<div>Model<strong>'+esc(h.model_answer ?? 'Expired')+'</strong></div></div>'
 }
 
-function race(s){
+function race(s,recorded=false){
   const r=s.race
   const lane=(label,model,calls)=>'<div class="track-row"><span class="lane-name">'+label+'</span><div class="lane">'+
     r.events.map(e=>'<i class="'+(model || e.model?'':'local')+'"></i>').join('')+
@@ -80,20 +83,21 @@ function race(s){
   const headline=priced?'−'+r.percent+'%':r.n+' → '+r.modelCalls+' calls'
   const price=priced? dollars(r.before)+' <span>→</span> <em>'+dollars(r.after)+'</em>':
     (r.tokens===null?'':r.tokens+' tokens · ')+'price unavailable'
-  const pitchCopy=pitch==='gone'?'':'<p class="pitch'+(pitch==='leaving'?' out':'')+'"><span>Nexus Auto decides <em>which model</em>.</span> <span>Tier Zero decides <em>whether you need one</em>.</span></p>'
+  const pitchCopy=recorded?'<span class="recording">Recorded race · Needle Studio</span>':pitch==='gone'?'':'<p class="pitch'+(pitch==='leaving'?' out':'')+'"><span>Nexus Auto decides <em>which model</em>.</span> <span>Tier Zero decides <em>whether you need one</em>.</span></p>'
   return '<div class="pitch-slot">'+pitchCopy+'</div><h1 class="saving">'+headline+'</h1><div class="price">'+price+'</div>'+
     '<div class="note">on this call site · 1 in 20 still checked by the model'+(priced?' · Fireworks list price':'')+'</div>'+
     '<div class="race">'+lane('Nexus Auto',true,r.n)+lane('Tier Zero + Nexus Auto',false,r.modelCalls)+
-    '</div>'+primary('enable','Turn on')
+    '</div>'+(recorded?primary('history-results','See the next '+s.events.filter(e=>e.mode==='on').length+' requests'):primary('enable','Turn on'))
 }
 
-function live(s){
+function live(s,recorded=false){
   const l=s.live
   const amount=l.spent!==null && l.saved!==null ?
     'Spent <b>'+dollars(l.spent)+'</b> · Saved <b>'+dollars(l.saved)+'</b>' :
     (l.tokens===null ? 'Price unavailable' : l.tokens+' model tokens')
   return '<div class="stats" aria-live="polite"><div>Model calls<strong>'+l.model+'</strong></div>'+
-    '<div>Answered by code<strong>'+l.code+'</strong></div></div><div class="spend">'+amount+' <span>since you connected</span></div>'
+    '<div>Answered by code<strong>'+l.code+'</strong></div></div><div class="spend">'+amount+
+    ' <span>'+(recorded?'in this recorded run':'since you connected')+'</span></div>'
 }
 
 function details(s,screen){
@@ -181,7 +185,15 @@ function drawFlow(s,screen,fresh){
 function show(s,force=false){
   const old=current
   current=s
-  const screen=screenFor(s), changed=force || !old || screenFor(old)!==screen || old.id!==s.id
+  const retry=$('#single-request') && old?.id===s.id && s.mode==='compare' && !s.compared &&
+    !s.holds.length && s.remaining && !s.fault && s.events.at(-1)?.http_status>=400
+  if(retry && !force){
+    $('#detail').innerHTML=details(s,'connect')
+    return
+  }
+  const screen=screenFor(s), changed=force || !!historyView || !old || screenFor(old)!==screen || old.id!==s.id
+  historyView=null
+  delete document.body.dataset.recorded
   const fresh=old && old.id===s.id ? s.events.filter(e=>e.id>(old.events.at(-1)?.id||0)) : []
   const connected=s.live.model>0
   $('.indicator').textContent=connected?'Fireworks auto':'Waiting for traffic'
@@ -214,9 +226,7 @@ function show(s,force=false){
       })
     }else $('#files').replaceChildren()
     if(screen==='race'){
-      document.querySelectorAll('.lane').forEach((lane,k)=>{
-        Array.from(lane.children).forEach((dot,i)=>{ dot.style.animationDelay=(i*(k ? .025 : .085))+'s' })
-      })
+      animateLanes()
       if(pitch==='shown' && !pitchTimer) pitchTimer=setTimeout(()=>{
         pitch='leaving'
         $('.pitch')?.classList.add('out')
@@ -231,6 +241,139 @@ function show(s,force=false){
   if(s.fault) $('#error').textContent='Logging unavailable · Code is off'
   document.title='Tier Zero'+(screen==='landing'?'':' · '+(screen==='race'?'Ready':screen[0].toUpperCase()+screen.slice(1)))
 }
+
+
+function animateLanes(){
+  document.querySelectorAll('.lane').forEach((lane,k)=>{
+    Array.from(lane.children).forEach((dot,i)=>{ dot.style.animationDelay=(i*(k ? .025 : .085))+'s' })
+  })
+}
+
+// A recorded view never replaces the live state or calls a routing control.
+function renderHistory(run,screen){
+  const first=run.events.filter(e=>e.mode==='compare')
+  const last=run.events.filter(e=>e.mode==='on')
+  const events=screen==='live'?last:first
+  const total=first.length, same=first.filter(e=>e.comparison==='same').length
+  historyView={run,screen,events}
+  document.body.dataset.view=screen
+  document.body.dataset.recorded='true'
+  document.title='Tier Zero · Recorded run'
+  $('.indicator').textContent='Recorded · Needle Studio'
+  $('.indicator').classList.remove('active')
+  $('#off').hidden=true
+  $('#error').textContent=''
+  const back='<a class="back" href="#" data-dismiss>Back to Connect</a>'
+  const title='<div class="recording">Needle Studio · '+esc(run.date)+'</div>'
+  if(screen==='compare'){
+    panel.innerHTML=title+compare({events,compared:same,gate:total})+primary('history-race','See the race')
+    document.querySelectorAll('.progress i').forEach((dot,i)=>{dot.style.animationDelay=(i*.08)+'s'})
+  }else if(screen==='race'){
+    panel.innerHTML=race(run,true)
+    animateLanes()
+  }else{
+    panel.innerHTML=title+live(run,true)+primary('history-done','Back to Connect')
+  }
+  const {before,after}=run.race, {spent,saved}=run.live
+  const exact=screen==='race' && before!=null && after!=null ? precise(before)+' → '+precise(after):
+    screen==='live' && spent!=null && saved!=null ? 'Spent '+precise(spent)+' · Saved '+precise(saved):''
+  $('#detail').innerHTML=(screen==='live'?'':back)+
+    '<details><summary>Run details</summary><div class="meta">'+
+    '<div>Recorded · '+esc(run.date)+' · '+esc(run.model)+'</div>'+
+    '<div>'+same+' same · '+(total-same)+' different · '+run.live.tokens+' model tokens</div>'+
+    (exact?'<div class="exact">'+exact+'</div>':'')+
+    '<div>Read-only replay · No calls or changes to your workspace</div>'+
+    '<a href="https://github.com/madanarnav2004/tier-zero-nexus-hack/blob/main/docs/verification.md#public-https-run" rel="noreferrer" target="_blank">Run and calculation ↗</a></div></details>'
+  drawFlow(historyView,screen,events)
+  window.scrollTo(0,0)
+}
+
+async function historyRun(){
+  if(busy || !current || screenFor(current)!=='connect') return
+  const original=current
+  const trigger=$('#history')
+  if(!trigger || trigger.disabled) return
+  trigger.disabled=true
+  $('#error').textContent=''
+  try{
+    const res=await fetch('/api/history/needle-studio',{credentials:'omit',redirect:'error',mode:'same-origin'})
+    if(!res.ok) throw new Error()
+    const run=await res.json()
+    if(current===original && trigger.isConnected && !busy) renderHistory(run,'compare')
+  }catch{
+    if(trigger.isConnected) $('#error').textContent='Recorded run unavailable. Try again.'
+  }finally{trigger.disabled=false}
+}
+
+function requestPanel(){
+  if(busy || !current?.remaining || current.fault || screenFor(current)!=='connect') return
+  const rule=current.report.candidate
+  $('#error').textContent=''
+  panel.innerHTML='<div id="single-request" role="group" aria-label="Live Fireworks request">'+
+    '<div class="source-name">'+esc(rule.function)+'() · '+esc(rule.model)+'</div>'+
+    '<div class="request-fields"><label>Input<select id="phase">'+
+    rule.rows.map(([,key])=>'<option>'+esc(key)+'</option>').join('')+'</select></label>'+
+    '<label>Fireworks API key<input type="password" id="request-key" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Used once" required></label></div>'+
+    '<div class="tagline">One live request · May incur Fireworks charges</div>'+
+    primary('send-one','Send one request')+'<a href="#" class="back" data-dismiss>Back</a></div>'
+  $('#detail').innerHTML=details(current,'connect')
+  $('#phase').focus({preventScroll:true})
+}
+
+async function sendOne(){
+  const field=$('#request-key'), button=$('#send-one')
+  if(!field || !button || busy || current.mode!=='compare'||!current.remaining||current.fault) return
+  if(!/^[\x21-\x2b\x2d-\x7e]+$/.test(field.value.trim())){
+    $('#error').textContent='Enter your Fireworks API key.'
+    return field.focus()
+  }
+  const rule=current.report.candidate
+  const input=$('#phase').value
+  const path=current.hosted?current.proxy_path:'/v1'
+  if(!Object.hasOwn(rule.mapping,input) || (current.hosted && !/^\/w\/[a-f0-9]{32}\/v1$/.test(path))) return
+  busy=true
+  version++
+  button.disabled=true
+  button.textContent='Sending…'
+  $('#phase').disabled=true
+  $('#error').textContent=''
+  try{
+    // Keep credentials out of state, URLs, prompts and request bodies.
+    const pending=fetch(path+'/responses',{
+      method:'POST',mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+field.value.trim()},
+      body:JSON.stringify({model:rule.model,instructions:rule.instructions,input})
+    })
+    field.value=''
+    field.disabled=true
+    const response=await pending
+    await response.arrayBuffer()
+    if(!response.ok) $('#error').textContent=[401,403].includes(response.status)?
+      'Check your Fireworks key and model access.':'Request failed · HTTP '+response.status
+  }catch{
+    $('#error').textContent='Request interrupted. Check the log before retrying.'
+  }finally{
+    field.value=''
+    field.disabled=false
+    $('#phase').disabled=false
+    button.disabled=false
+    button.innerHTML='Send one request'+arrow
+    busy=false
+    await refresh()
+  }
+}
+
+function closePreview(){
+  if(busy || (!historyView && !$('#single-request'))) return
+  if($('#request-key')) $('#request-key').value=''
+  $('#error').textContent=''
+  show(current,true)
+}
+window.addEventListener('pagehide',()=>{if($('#request-key')) $('#request-key').value=''})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closePreview()
+  if(e.key==='Enter' && e.target.id==='request-key') sendOne()
+})
 
 function visit(scan,push=true){
   if(push) history.pushState(null,'',scan?'#scan':location.pathname)
@@ -327,7 +470,22 @@ document.addEventListener('submit',e=>{
 document.addEventListener('click',async e=>{
   const target=e.target.closest('a,button')
   if(!target) return
-  if(target.id==='begin'){
+  if(target.hasAttribute('data-dismiss') || target.id==='history-done' ||
+      (target.matches('.brand') && (historyView || $('#single-request')))){
+    e.preventDefault()
+    closePreview()
+  }else if(target.id==='history'){
+    historyRun()
+  }else if(target.id==='history-race' && historyView){
+    renderHistory(historyView.run,'race')
+  }else if(target.id==='history-results' && historyView){
+    renderHistory(historyView.run,'live')
+  }else if(target.id==='try-request'){
+    e.preventDefault()
+    requestPanel()
+  }else if(target.id==='send-one'){
+    sendOne()
+  }else if(target.id==='begin'){
     visit(true)
   }else if(target.id==='example'){
     e.preventDefault()
@@ -381,11 +539,13 @@ async function refresh(){
     }
   }finally { polling=false }
 }
-window.addEventListener('resize',()=>{
-  if(current) drawFlow(current,screenFor(current),[])
-})
+function redraw(){
+  if(historyView) drawFlow(historyView,historyView.screen,[])
+  else if(current) drawFlow(current,screenFor(current),[])
+}
+window.addEventListener('resize',redraw)
 $('.visual').addEventListener('transitionend',e=>{
-  if(current && e.propertyName==='height') drawFlow(current,screenFor(current),[])
+  if(current && e.propertyName==='height') redraw()
 })
 refresh()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh()})

@@ -6,8 +6,10 @@ Tier Zero answers the calls that are really lookups with code, and sends everyth
 ## [Open Tier Zero](https://tier-zero-public-ad24jcy7vq-el.a.run.app/)
 
 1. Click **Build your Tier Zero**. Paste a public GitHub URL or choose **Use Needle Studio**. Click **Scan** and **Connect** if the scanner finds a supported lookup.
-2. Copy your browser’s HTTPS `base_url` or the coding-agent prompt. Change only that setting in your app and restart it. For [Needle Studio](https://github.com/madanarnav2004/needle-studio#readme), edit `app.py` and run the pickup desk with your own Fireworks key. Keep keys out of the browser and the prompt.
+2. Copy your browser’s HTTPS `base_url` or the coding-agent prompt. Change only that setting in your app and restart it. For [Needle Studio](https://github.com/madanarnav2004/needle-studio#readme), edit `app.py` and run the pickup desk with your own Fireworks key. Keep keys out of the prompt.
 3. Use the app. The dashboard fills with actual requests. After 20 matches, review the race and choose **Turn on**. **Turn off** is immediate. The public workspace allows 21 provider attempts per process. **Restart proxy** resumes from the log.
+
+On Connect, **See a historic run** replays [40 recorded Needle Studio requests](docs/verification.md#public-https-run) without a key or any change to your live count. **Send a request** lets you pick one input from the scanned lookup and use your own Fireworks key for a single billable request. Tier Zero clears the field on send.
 
 Opening the page and scanning are free of model calls. Your app supplies its own credentials. Requests can cost money. Use non-sensitive data. Keep your workspace URL private and share the [homepage](https://tier-zero-public-ad24jcy7vq-el.a.run.app/) instead.
 
