@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tier Zero · Order status labels</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg width="29" height="34" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><g transform="rotate(32 16 18)"><ellipse cx="16" cy="18" rx="12" ry="16"/><ellipse cx="16" cy="18" rx="9" ry="16"/><ellipse cx="16" cy="18" rx="6" ry="16"/><ellipse cx="16" cy="18" rx="3" ry="16"/></g></svg>Tier Zero</div>
+  <span id="target"></span>
+  <strong id="mode" aria-live="polite"></strong>
+  <button id="off" disabled>Turn off</button>
+</div></header>
+<main class="wrap">
+  <nav aria-label="Route setup"></nav>
+  <div role="alert" id="error"></div>
+  <div id="view" tabindex="-1"></div>
+  <div id="status" role="status"></div>
+  <footer></footer>
+</main>
+<noscript>Enable JavaScript to inspect the example.</noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

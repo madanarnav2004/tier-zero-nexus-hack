@@ -1,0 +1,2 @@
+# Archive source and tests without historical local test screenshots.
+tests/legacy/evidence export-ignore

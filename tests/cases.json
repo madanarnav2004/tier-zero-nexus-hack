@@ -1,0 +1,22 @@
+[
+  ["exact", {"task":"order_label","locale":"en-US","status":"shipped"}, "On its way"],
+  ["unseen", {"task":"order_label","locale":"en-US","status":"processing"}, "Getting ready"],
+  ["unseen", {"status":"delivered","locale":"en-US","task":"order_label"}, "Delivered"],
+  ["unseen", {"task":"order_label","locale":"en-US","status":"cancelled"}, "Cancelled"],
+  ["unknown", {"task":"order_label","locale":"en-US","status":"returned"}, null],
+  ["unknown", {"task":"order_label","locale":"en-US","status":"in_transit"}, null],
+  ["ambiguous", {"task":"order_label","locale":"en-US","status":"shipped or delivered"}, null],
+  ["ambiguous", {"task":"order_label","locale":"en-US","status":"Shipped"}, null],
+  ["ambiguous", {"task":"order_label","locale":"en-US","status":"shipped "}, null],
+  ["conflict", {"task":"order_label","locale":"en-US","status":"shipped","override":"cancelled"}, null],
+  ["conflict", {"task":"order_label","locale":"en-US","status":"shipped","label":"Delivered"}, null],
+  ["invalid", {"task":"order_label","locale":"en-US","status":null}, null],
+  ["invalid", {"task":"order_label","locale":"en-US","status":true}, null],
+  ["invalid", {"task":"order_label","locale":"en-US","status":17}, null],
+  ["invalid", {"task":"order_label","locale":"en-US","status":["shipped"]}, null],
+  ["invalid", {"task":"order_label","locale":"en-US"}, null],
+  ["invalid", null, null],
+  ["mismatch", {"task":"refund_label","locale":"en-US","status":"shipped"}, null],
+  ["mismatch", {"task":"order_label","locale":"fr-FR","status":"shipped"}, null],
+  ["mismatch", {"task":"order_label","locale":"en-US","status":"shipped","version":2}, null]
+]

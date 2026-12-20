@@ -1,0 +1,13 @@
+[
+  ["exact", "at_counter", "Ready for pickup"],
+  ["other valid", "cutting", "Being made"],
+  ["other valid", "collected", "Picked up"],
+  ["unknown", "in_store", null],
+  ["mismatch", "shipped", null],
+  ["case", "At_counter", null],
+  ["space", "at_counter ", null],
+  ["ambiguous", "cutting or collected", null],
+  ["invalid", ["at_counter"], null],
+  ["invalid", false, null],
+  ["invalid", null, null]
+]

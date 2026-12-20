@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060e">
+<title>Tier Zero</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-view="link">
+<header>
+  <a class="brand" href="/" aria-label="Tier Zero home"><span class="zero" aria-hidden="true"></span>Tier Zero</a>
+  <span class="indicator" role="status">Waiting for traffic</span>
+  <button id="off" type="button" hidden>Turn off</button>
+</header>
+<main>
+  <div class="visual" aria-hidden="true">
+    <div id="object"><canvas></canvas></div>
+    <div id="flow"></div>
+    <div id="files"></div>
+  </div>
+  <div id="panel"></div>
+  <div id="error" role="alert"></div>
+  <div id="detail"></div>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

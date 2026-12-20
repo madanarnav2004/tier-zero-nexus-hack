@@ -1,0 +1,15 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+import-snapshot-*/
+!.env.example
+.venv/
+*.sqlite*
+*.db*
+.DS_Store
+node_modules/
+docs/private/
+docs/*[Uu]sage*.png
+docs/*[Ss]avings*.png
+tests/legacy/evidence/

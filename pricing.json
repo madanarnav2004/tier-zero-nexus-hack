@@ -1,0 +1,17 @@
+{
+  "checked": "2026-12-20",
+  "source": "https://fireworks.ai/pricing",
+  "ids": "https://docs.fireworks.ai/nexus/auto",
+  "basis": "Standard and Ultra-fast serverless USD per million tokens, input / cached input / output",
+  "rates": {
+    "deepseek-v4p1-flash-1214-ultrafast": [0.375, 0.0075, 1.5],
+    "deepseek-v4p1-flash-1017-ultrafast": [1.2, 0.024, 4.8],
+    "kimi-k3p1-pro-ultrafast": [5, 0.5, 25],
+    "kimi-k3": [3, 0.3, 15],
+    "kimi-k3p1-pro": [2, 0.2, 10],
+    "glm-5p3": [1.4, 0.26, 4.4],
+    "glm-5p3-flash": [0.15, 0.03, 0.5],
+    "deepseek-v4p1-flash": [0.30, 0.006, 1.20],
+    "deepseek-v4p1-flash-1214": [0.15, 0.003, 0.60]
+  }
+}
